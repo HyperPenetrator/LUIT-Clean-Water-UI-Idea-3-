@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Mail, Lock, Building2, MapPin, Droplet, AlertCircle } from 'lucide-react'
+import { Mail, Lock, Building2, MapPin, Droplet, AlertCircle, ArrowLeft } from 'lucide-react'
+import ThemeToggle from '../components/ThemeToggle'
 import api from '../api'
 import { useAuth } from '../AuthContext'
 
@@ -9,7 +10,7 @@ export default function LoginRegisterPage() {
   const { setAuthState } = useAuth()
   const navigationAttempted = useRef(false)
   const [isLogin, setIsLogin] = useState(true)
-  const [userType, setUserType] = useState('phc') // 'phc' or 'lab'
+  const [userType, setUserType] = useState('phc')
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -20,7 +21,6 @@ export default function LoginRegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // Cleanup guard on unmount
   useEffect(() => {
     return () => {
       navigationAttempted.current = false
@@ -28,7 +28,7 @@ export default function LoginRegisterPage() {
   }, [])
 
   if (!navigate) {
-    return <div className="flex items-center justify-center h-screen text-red-600">Error: Navigation not available</div>
+    return <div className="flex items-center justify-center h-screen text-red-500">Error: Navigation not available</div>
   }
 
   const assam_districts = [
@@ -54,50 +54,36 @@ export default function LoginRegisterPage() {
 
     try {
       if (isLogin) {
-        // Login
-        console.log('Attempting login...')
         const response = await api.post('/auth/login', {
           email: formData.email,
           password: formData.password,
           userType: userType
         })
 
-        console.log('Login response:', response.data)
-
         if (response.data.success) {
-          console.log('Login successful, storing token and redirecting...')
-          
-          // Guard: prevent multiple navigation attempts
           if (navigationAttempted.current) {
-            console.log('Navigation already attempted, skipping duplicate')
             return
           }
           navigationAttempted.current = true
-          
+
           localStorage.setItem('authToken', response.data.token)
           localStorage.setItem('userType', userType)
           localStorage.setItem('email', response.data.email)
           localStorage.setItem('district', response.data.district || 'Assam')
 
-          // Manually set auth state immediately
           setAuthState(response.data.email, userType)
 
-          // Redirect - use setTimeout to ensure state is updated
           setTimeout(() => {
             if (userType === 'phc') {
-              console.log('Navigating to PHC dashboard...')
               navigate('/phc-dashboard', { replace: true })
             } else {
-              console.log('Navigating to Lab dashboard...')
               navigate('/lab-dashboard', { replace: true })
             }
           }, 0)
         } else {
-          console.log('Login response success=false')
           setError('Login failed')
         }
       } else {
-        // Register
         if (formData.password !== formData.confirmPassword) {
           setError('Passwords do not match')
           setLoading(false)
@@ -132,11 +118,6 @@ export default function LoginRegisterPage() {
         }
       }
     } catch (err) {
-      console.error('Auth error:', err)
-      console.error('Backend error details:', err.response?.data)
-      if (err.response?.data?.traceback) {
-        console.error('Full traceback:', err.response.data.traceback)
-      }
       setError(err.response?.data?.error || 'An error occurred')
     } finally {
       setLoading(false)
@@ -144,69 +125,70 @@ export default function LoginRegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col">
+    <div className="min-h-screen flex flex-col">
       {/* Header */}
-      <header className="bg-white shadow-md">
-        <nav className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Droplet className="text-blue-600" size={32} />
-            <h1 className="text-2xl font-bold text-blue-600">LUIT Clean Water</h1>
+      <header className="border-b" style={{ borderColor: 'var(--border-secondary)' }}>
+        <nav className="container mx-auto px-6 py-5 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <Droplet style={{ color: 'var(--text-primary)' }} size={28} strokeWidth={1.5} />
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>LUIT</h1>
           </div>
-          <button onClick={() => navigate('/')} className="btn-secondary">
-            Back to Home
-          </button>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <button onClick={() => navigate('/')} className="btn btn-secondary">
+              <ArrowLeft size={18} />
+              Back
+            </button>
+          </div>
         </nav>
       </header>
 
       {/* Main Content */}
       <main className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md animate-fade-in">
           <div className="card">
             {/* User Type Selection */}
-            <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-3">
-                I am a:
+            <div className="mb-8">
+              <label className="block text-sm font-medium text-gray-400 mb-4 uppercase tracking-wider">
+                Select User Type
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <button
                   onClick={() => setUserType('phc')}
-                  className={`p-4 border-2 rounded-lg transition-all ${
-                    userType === 'phc'
-                      ? 'border-blue-600 bg-blue-50'
-                      : 'border-gray-300 bg-white'
-                  }`}
+                  className={`p-5 border rounded-lg transition-all ${userType === 'phc'
+                    ? 'border-white bg-white bg-opacity-5'
+                    : 'border-gray-800 bg-transparent hover:border-gray-700'
+                    }`}
                 >
-                  <Building2 className="mx-auto mb-2" size={24} />
-                  <p className="font-medium text-sm">PHC</p>
-                  <p className="text-xs text-gray-600">Public Health Center</p>
+                  <Building2 className={`mx-auto mb-2 ${userType === 'phc' ? 'text-white' : 'text-gray-500'}`} size={24} strokeWidth={1.5} />
+                  <p className={`font-medium text-sm ${userType === 'phc' ? 'text-white' : 'text-gray-400'}`}>PHC</p>
+                  <p className="text-xs text-gray-500 mt-1">Public Health Center</p>
                 </button>
                 <button
                   onClick={() => setUserType('lab')}
-                  className={`p-4 border-2 rounded-lg transition-all ${
-                    userType === 'lab'
-                      ? 'border-blue-600 bg-blue-50'
-                      : 'border-gray-300 bg-white'
-                  }`}
+                  className={`p-5 border rounded-lg transition-all ${userType === 'lab'
+                    ? 'border-white bg-white bg-opacity-5'
+                    : 'border-gray-800 bg-transparent hover:border-gray-700'
+                    }`}
                 >
-                  <Building2 className="mx-auto mb-2" size={24} />
-                  <p className="font-medium text-sm">Water Lab</p>
-                  <p className="text-xs text-gray-600">Treatment Lab</p>
+                  <Building2 className={`mx-auto mb-2 ${userType === 'lab' ? 'text-white' : 'text-gray-500'}`} size={24} strokeWidth={1.5} />
+                  <p className={`font-medium text-sm ${userType === 'lab' ? 'text-white' : 'text-gray-400'}`}>Water Lab</p>
+                  <p className="text-xs text-gray-500 mt-1">Treatment Lab</p>
                 </button>
               </div>
             </div>
 
             {/* Tab Navigation */}
-            <div className="flex gap-4 mb-6 border-b">
+            <div className="flex gap-6 mb-8 border-b border-gray-800">
               <button
                 onClick={() => {
                   setIsLogin(true)
                   setError('')
                 }}
-                className={`pb-2 font-medium transition-colors ${
-                  isLogin
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`pb-3 font-medium transition-all uppercase text-sm tracking-wider ${isLogin
+                  ? 'text-white border-b-2 border-white'
+                  : 'text-gray-500 hover:text-gray-300'
+                  }`}
               >
                 Login
               </button>
@@ -215,11 +197,10 @@ export default function LoginRegisterPage() {
                   setIsLogin(false)
                   setError('')
                 }}
-                className={`pb-2 font-medium transition-colors ${
-                  !isLogin
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`pb-3 font-medium transition-all uppercase text-sm tracking-wider ${!isLogin
+                  ? 'text-white border-b-2 border-white'
+                  : 'text-gray-500 hover:text-gray-300'
+                  }`}
               >
                 Register
               </button>
@@ -227,28 +208,28 @@ export default function LoginRegisterPage() {
 
             {/* Error Message */}
             {error && (
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-6">
-                <AlertCircle className="inline mr-2" size={20} />
-                {error}
+              <div className="bg-red-500 bg-opacity-10 border border-red-500 text-red-500 px-4 py-3 rounded-lg mb-6 flex items-center gap-2">
+                <AlertCircle size={20} strokeWidth={1.5} />
+                <span className="text-sm">{error}</span>
               </div>
             )}
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email *
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                  Email
                 </label>
                 <div className="relative">
-                  <Mail size={18} className="absolute left-3 top-3 text-gray-400" />
+                  <Mail size={18} className="absolute left-4 top-3.5 text-gray-500" strokeWidth={1.5} />
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
                     placeholder="your@email.com"
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="input pl-12"
                     required
                   />
                 </div>
@@ -256,18 +237,18 @@ export default function LoginRegisterPage() {
 
               {/* Password */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Password *
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                  Password
                 </label>
                 <div className="relative">
-                  <Lock size={18} className="absolute left-3 top-3 text-gray-400" />
+                  <Lock size={18} className="absolute left-4 top-3.5 text-gray-500" strokeWidth={1.5} />
                   <input
                     type="password"
                     name="password"
                     value={formData.password}
                     onChange={handleInputChange}
                     placeholder="Enter password"
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="input pl-12"
                     required
                   />
                 </div>
@@ -276,18 +257,18 @@ export default function LoginRegisterPage() {
               {/* Confirm Password (Register only) */}
               {!isLogin && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Confirm Password *
+                  <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                    Confirm Password
                   </label>
                   <div className="relative">
-                    <Lock size={18} className="absolute left-3 top-3 text-gray-400" />
+                    <Lock size={18} className="absolute left-4 top-3.5 text-gray-500" strokeWidth={1.5} />
                     <input
                       type="password"
                       name="confirmPassword"
                       value={formData.confirmPassword}
                       onChange={handleInputChange}
                       placeholder="Confirm password"
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="input pl-12"
                       required={!isLogin}
                     />
                   </div>
@@ -297,18 +278,18 @@ export default function LoginRegisterPage() {
               {/* Organization Name (Register only) */}
               {!isLogin && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Organization Name *
+                  <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                    Organization Name
                   </label>
                   <div className="relative">
-                    <Building2 size={18} className="absolute left-3 top-3 text-gray-400" />
+                    <Building2 size={18} className="absolute left-4 top-3.5 text-gray-500" strokeWidth={1.5} />
                     <input
                       type="text"
                       name="organizationName"
                       value={formData.organizationName}
                       onChange={handleInputChange}
                       placeholder={userType === 'phc' ? 'PHC Name' : 'Lab Name'}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="input pl-12"
                       required={!isLogin}
                     />
                   </div>
@@ -318,16 +299,16 @@ export default function LoginRegisterPage() {
               {/* District (Register only) */}
               {!isLogin && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    District *
+                  <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                    District
                   </label>
                   <div className="relative">
-                    <MapPin size={18} className="absolute left-3 top-3 text-gray-400 pointer-events-none" />
+                    <MapPin size={18} className="absolute left-4 top-3.5 text-gray-500 pointer-events-none" strokeWidth={1.5} />
                     <select
                       name="district"
                       value={formData.district}
                       onChange={handleInputChange}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="input pl-12"
                     >
                       {assam_districts.map(district => (
                         <option key={district} value={district}>{district}</option>
@@ -341,7 +322,7 @@ export default function LoginRegisterPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full btn-primary py-2 font-medium disabled:opacity-50"
+                className="w-full btn btn-primary py-3 font-medium disabled:opacity-50 disabled:cursor-not-allowed mt-6"
               >
                 {loading ? 'Please wait...' : isLogin ? 'Login' : 'Register'}
               </button>

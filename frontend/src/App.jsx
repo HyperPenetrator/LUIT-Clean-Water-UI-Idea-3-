@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './AuthContext'
+import { ThemeProvider } from './ThemeContext'
 import LandingPage from './pages/LandingPage'
 import ReportingPage from './pages/ReportingPage'
 import LoginRegisterPage from './pages/LoginRegisterPage'
@@ -28,15 +29,13 @@ const ProtectedRoute = ({ children, requiredUserType }) => {
 function AppRoutes() {
   const { user, userType, loading } = useAuth()
 
-  // Don't render anything during initial auth check
   if (loading) {
-    return <div className="flex justify-center items-center h-screen bg-gradient-to-br from-blue-50 to-blue-100">Loading authentication...</div>
+    return <div className="flex justify-center items-center h-screen">Loading authentication...</div>
   }
-  
+
   try {
     return (
       <Routes>
-        {/* Home page - Landing page (public) */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={user && userType ? <Navigate to={userType === 'phc' ? '/phc-dashboard' : '/lab-dashboard'} replace /> : <LoginRegisterPage />} />
         <Route path="/report" element={<ReportingPage />} />
@@ -67,11 +66,13 @@ function AppRoutes() {
 
 function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </Router>
+    </ThemeProvider>
   )
 }
 

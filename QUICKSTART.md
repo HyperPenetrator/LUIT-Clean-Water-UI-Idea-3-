@@ -1,39 +1,71 @@
 # LUIT Clean Water - Hackathon Project
 
-## Quick Start
+## Quick Start - Local Development
 
-### Prerequisites
-- Python 3.8+
-- Node.js 16+
-- npm or yarn
-- Firebase project with Realtime Database and Storage
+### ⚠️ IMPORTANT: Python Version
+This project requires **Python 3.11** (not 3.8, not 3.14). Python 3.14 has breaking changes with Flask/Werkzeug.
 
-### Backend Setup
+### Fast Setup (Windows PowerShell)
 
-```bash
-cd backend
+**See detailed guide:** [PYTHON_3.11_SETUP.md](PYTHON_3.11_SETUP.md)
+
+#### 1. Download & Install Python 3.11
+Visit https://www.python.org/downloads/release/python-3110/ and install with ✅ **"Add Python to PATH"**
+
+#### 2. Backend Setup (PowerShell Terminal 1)
+```powershell
+cd "d:\SIH 1.0\LUIT-CleanWater@1\backend"
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env
-# Add your Firebase credentials to .env
 python main.py
 ```
+✅ Backend runs on http://localhost:5000
 
-### Frontend Setup
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-# Add your Firebase credentials to .env
+#### 3. Frontend Setup (PowerShell Terminal 2)
+```powershell
+cd "d:\SIH 1.0\LUIT-CleanWater@1\frontend"
 npm run dev
 ```
+✅ Frontend runs on http://localhost:3000
 
 ### Access the Application
 
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:5000/api
+- **Frontend:** http://localhost:3000
+- **Backend API:** http://localhost:5000/api
+- **Health Check:** http://localhost:5000/api/health
 
-## Key Features
+### Development Mode (No Firebase Needed)
+
+The backend runs in **development mode** with Firebase disabled by default:
+- ✅ No serviceAccountKey.json required
+- ✅ Database calls return mock data
+- ✅ File uploads work locally
+- ✅ All endpoints respond normally
+
+Set `FIREBASE_DEV_MODE=false` in `backend/.env` to enable real Firebase.
+
+## Troubleshooting
+
+**Issue: "python: command not found"**
+- Ensure Python 3.11 is installed with PATH enabled
+- Verify: `python --version` should show `3.11.x`
+
+**Issue: "npm: command not found"**
+- Install Node.js 16+ from https://nodejs.org
+
+**Issue: Port 5000/3000 already in use**
+- Change port in `.env` or close conflicting apps
+- Check: `netstat -ano | findstr :5000` (PowerShell)
+
+**See full guide:** [PYTHON_3.11_SETUP.md](PYTHON_3.11_SETUP.md)
+
+## Alternative Deployment Options
+
+For other deployment methods, see [DEPLOYMENT_OPTIONS.md](DEPLOYMENT_OPTIONS.md):
+- **Docker Compose** (requires Docker installed)
+- **Python with Conda** (anaconda/miniconda)
+- **Production Deployment** (Railway/Vercel)
 
 1. **Landing Page** - Real-time water quality status with area contamination popup
 2. **Reporting System** - Submit contamination reports with GPS and severity levels

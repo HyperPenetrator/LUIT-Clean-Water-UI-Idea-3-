@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy backend requirements
+COPY backend/requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy backend code
+COPY backend/ .
+
+# Set environment variables
+ENV FLASK_ENV=development
+ENV FLASK_DEBUG=True
+ENV FIREBASE_DEV_MODE=true
+ENV PORT=5000
+
+# Expose port
+EXPOSE 5000
+
+# Run Flask app
+CMD ["python", "main.py"]

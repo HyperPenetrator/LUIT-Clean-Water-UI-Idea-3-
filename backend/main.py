@@ -1,3 +1,19 @@
+import ast
+
+# Compatibility shim for Python 3.14 where ast.Str/ast.Num were removed
+if not hasattr(ast, 'Str'):
+    class _AstStr:
+        def __init__(self, s):
+            self.s = s
+            self.value = s
+    ast.Str = _AstStr
+if not hasattr(ast, 'Num'):
+    class _AstNum:
+        def __init__(self, n):
+            self.n = n
+            self.value = n
+    ast.Num = _AstNum
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 import os
@@ -8,13 +24,6 @@ from datetime import datetime
 
 load_dotenv()
 
-# Import routes
-from routes.auth import auth_bp
-from routes.water_quality import water_quality_bp
-from routes.phc_operations import phc_bp
-from routes.lab_operations import lab_bp
-from routes.reporting import reporting_bp
-
 # Initialize Firebase immediately on startup to log any errors
 try:
     from services.firebase_service import firebase_service
@@ -24,7 +33,7 @@ except Exception as e:
     logger_temp = logging.getLogger('firebase_init')
     logger_temp.error(f"✗ Firebase initialization FAILED on startup: {str(e)}", exc_info=True)
 
-app = Flask(__name__)
+app = Flask(__name__, instance_path=os.path.dirname(__file__), static_folder=None)
 
 # Enable detailed logging
 logging.basicConfig(level=logging.DEBUG)
@@ -48,7 +57,13 @@ CORS(app,
 app.config['ENV'] = os.getenv('FLASK_ENV', 'development')
 app.config['DEBUG'] = app.config['ENV'] == 'development'
 
-# Register blueprints
+# Import and register routes after app is created (avoid heavy imports at module import time)
+from routes.auth import auth_bp
+from routes.water_quality import water_quality_bp
+from routes.phc_operations import phc_bp
+from routes.lab_operations import lab_bp
+from routes.reporting import reporting_bp
+
 app.register_blueprint(auth_bp, url_prefix='/api/auth')
 app.register_blueprint(water_quality_bp, url_prefix='/api/water-quality')
 app.register_blueprint(phc_bp, url_prefix='/api/phc')

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MapPin, AlertTriangle, CheckCircle, Droplet } from 'lucide-react'
+import { MapPin, AlertTriangle, CheckCircle, Droplet, ArrowRight, Activity } from 'lucide-react'
+import ThemeToggle from '../components/ThemeToggle'
 import api from '../api'
 
 export default function LandingPage() {
@@ -13,69 +14,59 @@ export default function LandingPage() {
   const [showStatusPopup, setShowStatusPopup] = useState(true)
   const [contaminatedAreas, setContaminatedAreas] = useState([])
   const [nearbyContaminatedAreas, setNearbyContaminatedAreas] = useState([])
-  const [locationStatus, setLocationStatus] = useState('loading') // loading, granted, denied
+  const [locationStatus, setLocationStatus] = useState('loading')
 
-  // Haversine distance calculation (in km)
   const calculateDistance = (lat1, lon1, lat2, lon2) => {
-    // Validate inputs
-    if (typeof lat1 !== 'number' || typeof lon1 !== 'number' || 
-        typeof lat2 !== 'number' || typeof lon2 !== 'number') {
+    if (typeof lat1 !== 'number' || typeof lon1 !== 'number' ||
+      typeof lat2 !== 'number' || typeof lon2 !== 'number') {
       console.error('Invalid coordinate types:', { lat1, lon1, lat2, lon2 })
       return Infinity
     }
-    
-    // Validate coordinate ranges
-    if (Math.abs(lat1) > 90 || Math.abs(lon1) > 180 || 
-        Math.abs(lat2) > 90 || Math.abs(lon2) > 180) {
+
+    if (Math.abs(lat1) > 90 || Math.abs(lon1) > 180 ||
+      Math.abs(lat2) > 90 || Math.abs(lon2) > 180) {
       console.error('Coordinates out of valid range:', { lat1, lon1, lat2, lon2 })
       return Infinity
     }
-    
-    const R = 6371 // Earth radius in km
+
+    const R = 6371
     const dLat = (lat2 - lat1) * Math.PI / 180
     const dLon = (lon2 - lon1) * Math.PI / 180
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2)
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
     const distance = R * c
-    
-    console.debug(`Distance calc: (${lat1},${lon1}) to (${lat2},${lon2}) = ${distance.toFixed(3)}km`)
-    
+
     return distance
   }
 
   useEffect(() => {
-    // Get user's location for contamination alerts
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const { latitude, longitude } = position.coords
-          console.log('Location granted:', { latitude, longitude })
           setUserLocation({ latitude, longitude })
           setLocationStatus('granted')
           fetchAreaStatus(latitude, longitude)
         },
         (error) => {
-          console.log('Location permission denied or error:', error.message)
           setLocationStatus('denied')
-          // Still fetch other data, just won't show contamination alerts
         },
         {
           enableHighAccuracy: false,
           timeout: 10000,
-          maximumAge: 300000 // Cache location for 5 minutes
+          maximumAge: 300000
         }
       )
     }
-    
+
     fetchActiveReports()
     fetchReportedIssues()
     fetchStatistics()
     fetchContaminatedAreas()
   }, [])
 
-  // Refetch contaminated areas when user location updates
   useEffect(() => {
     if (userLocation) {
       fetchContaminatedAreas()
@@ -89,11 +80,6 @@ export default function LandingPage() {
       })
       setAreaStatus(response.data.status)
     } catch (error) {
-      console.error('Error fetching area status:', error)
-      console.error('Backend error details:', error.response?.data)
-      if (error.response?.data?.traceback) {
-        console.error('Full traceback:', error.response.data.traceback)
-      }
       setAreaStatus('unknown')
     }
   }
@@ -104,10 +90,6 @@ export default function LandingPage() {
       setActiveReports(Object.values(response.data.data || {}))
     } catch (error) {
       console.error('Error fetching active reports:', error)
-      console.error('Backend error details:', error.response?.data)
-      if (error.response?.data?.traceback) {
-        console.error('Full traceback:', error.response.data.traceback)
-      }
     }
   }
 
@@ -117,10 +99,6 @@ export default function LandingPage() {
       setReportedIssues(Object.values(response.data.data || {}))
     } catch (error) {
       console.error('Error fetching reported issues:', error)
-      console.error('Backend error details:', error.response?.data)
-      if (error.response?.data?.traceback) {
-        console.error('Full traceback:', error.response.data.traceback)
-      }
     }
   }
 
@@ -130,10 +108,6 @@ export default function LandingPage() {
       setStatistics(response.data)
     } catch (error) {
       console.error('Error fetching statistics:', error)
-      console.error('Backend error details:', error.response?.data)
-      if (error.response?.data?.traceback) {
-        console.error('Full traceback:', error.response.data.traceback)
-      }
     }
   }
 
@@ -141,209 +115,171 @@ export default function LandingPage() {
     try {
       const response = await api.get('/phc/contaminated-areas')
       const areas = Object.values(response.data.data || [])
-      
-      console.log('📍 Contaminated areas fetched:', areas.length, areas)
+
       setContaminatedAreas(areas)
-      
-      // Filter areas within 2km of user location
+
       if (userLocation) {
-        console.log('👤 User location:', userLocation)
-        
-        if (areas.length === 0) {
-          console.log('⚠️ No contaminated areas available')
-          setNearbyContaminatedAreas([])
-          return
-        }
-        
         const nearby = []
         areas.forEach(area => {
-          // Check if coordinates exist
           if (typeof area.latitude !== 'number' || typeof area.longitude !== 'number') {
-            console.warn(`❌ Invalid coordinates for PIN ${area.pinCode}:`, { 
-              lat: area.latitude, 
-              lon: area.longitude,
-              latType: typeof area.latitude,
-              lonType: typeof area.longitude
-            })
             return
           }
-          
-          // Calculate distance
+
           const distance = calculateDistance(
             userLocation.latitude,
             userLocation.longitude,
             area.latitude,
             area.longitude
           )
-          
-          console.log(`📌 PIN ${area.pinCode}: ${distance.toFixed(2)}km from user`)
-          
+
           if (distance <= 2) {
             area.distance = distance
             nearby.push(area)
-            console.log(`✅ PIN ${area.pinCode} - WITHIN 2KM RADIUS - Adding to alerts`)
-          } else {
-            console.log(`❌ PIN ${area.pinCode} - Outside 2km (${distance.toFixed(2)}km)`)
           }
         })
-        
-        console.log(`🎯 Final nearby contaminated areas: ${nearby.length}`, nearby)
+
         setNearbyContaminatedAreas(nearby)
-      } else {
-        console.log('⏳ User location not yet available')
       }
     } catch (error) {
       console.error('Error fetching contaminated areas:', error)
-      console.error('Response data:', error.response?.data)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100">
-      {/* Header */}
-      <header className="bg-white shadow-md sticky top-0 z-10">
-        <nav className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Droplet className="text-blue-600" size={32} />
-            <h1 className="text-2xl font-bold text-blue-600">LUIT Clean Water</h1>
+    <div className="min-h-screen">
+      {/* Header - Lusion Style */}
+      <header className="fixed top-0 left-0 right-0 z-50 glass-effect border-b" style={{ borderColor: 'var(--border-secondary)' }}>
+        <nav className="container mx-auto px-6 py-5 flex justify-between items-center">
+          <div className="flex items-center gap-3 animate-fade-in">
+            <Droplet style={{ color: 'var(--text-primary)' }} size={28} strokeWidth={1.5} />
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>LUIT</h1>
           </div>
-          <div className="flex gap-4">
-            <button onClick={() => navigate('/login')} className="btn-primary">
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <button onClick={() => navigate('/login')} className="btn btn-secondary">
               Login
             </button>
-            <button onClick={() => navigate('/report')} className="btn-success">
+            <button onClick={() => navigate('/report')} className="btn btn-primary">
               Report Issue
             </button>
           </div>
         </nav>
       </header>
 
-      {/* Status Popup */}
+      {/* Status Popup - Minimalist */}
       {showStatusPopup && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md">
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-bold">Your Area Status</h2>
+        <div className="fixed inset-0 flex items-center justify-center z-50 backdrop-blur-sm" style={{ background: 'rgba(0, 0, 0, 0.8)' }}>
+          <div className="card max-w-md w-full mx-4 animate-fade-in">
+            <div className="flex justify-between items-start mb-6">
+              <h2 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Area Status</h2>
               <button
                 onClick={() => setShowStatusPopup(false)}
-                className="text-gray-500 hover:text-gray-700 text-2xl"
+                className="transition-colors text-2xl leading-none"
+                style={{ color: 'var(--text-tertiary)' }}
+                onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-primary)'}
+                onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-tertiary)'}
               >
                 ×
               </button>
             </div>
 
-            <div className={`p-6 rounded-lg mb-4 flex items-center gap-3 ${
-              areaStatus === 'clean'
-                ? 'bg-green-100'
-                : areaStatus === 'contaminated'
-                ? 'bg-red-100'
-                : 'bg-yellow-100'
-            }`}>
+            <div className={`p-6 rounded-lg mb-6 flex items-center gap-4 border ${areaStatus === 'clean'
+              ? 'bg-green-500 bg-opacity-10 border-green-500'
+              : areaStatus === 'contaminated'
+                ? 'bg-red-500 bg-opacity-10 border-red-500'
+                : 'bg-yellow-500 bg-opacity-10 border-yellow-500'
+              }`}>
               {areaStatus === 'clean' ? (
-                <CheckCircle className="text-green-600" size={40} />
+                <CheckCircle className="text-green-500 flex-shrink-0" size={36} strokeWidth={1.5} />
               ) : areaStatus === 'contaminated' ? (
-                <AlertTriangle className="text-red-600" size={40} />
+                <AlertTriangle className="text-red-500 flex-shrink-0" size={36} strokeWidth={1.5} />
               ) : (
-                <Droplet className="text-yellow-600" size={40} />
+                <Droplet className="text-yellow-500 flex-shrink-0" size={36} strokeWidth={1.5} />
               )}
               <div>
-                <h3 className="font-bold text-lg">
-                  {areaStatus === 'clean' ? 'Clean Water' : areaStatus === 'contaminated' ? 'Contaminated Water' : 'Status Unknown'}
+                <h3 className="font-bold text-lg mb-1" style={{ color: 'var(--text-primary)' }}>
+                  {areaStatus === 'clean' ? 'Clean Water' : areaStatus === 'contaminated' ? 'Contaminated' : 'Unknown'}
                 </h3>
-                <p className="text-sm">Current status at your location</p>
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Current status at your location</p>
               </div>
             </div>
 
             <button
               onClick={() => setShowStatusPopup(false)}
-              className="btn-primary w-full"
+              className="btn btn-primary w-full"
             >
-              Got it
+              Continue
             </button>
           </div>
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-6 py-12">
-        {/* Welcome Section */}
-        <section className="mb-12">
-          <div className="card">
-            <h2 className="text-3xl font-bold text-gray-800 mb-4">Welcome to LUIT Clean Water</h2>
-            <p className="text-gray-600 text-lg mb-4">
+      {/* Hero Section */}
+      <main className="pt-32 pb-20">
+        <section className="container mx-auto px-6 mb-32">
+          <div className="max-w-4xl animate-fade-in">
+            <h1 className="mb-6 leading-tight" style={{
+              fontSize: 'clamp(2rem, 5vw, 3.5rem)',
+              fontWeight: '700',
+              letterSpacing: '-0.02em',
+              lineHeight: '1.2',
+              color: 'var(--text-primary)'
+            }}>
+              Clean Water for Everyone
+            </h1>
+            <p className="text-xl mb-8 max-w-2xl leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               A community-driven platform to report and track water quality issues across Assam.
-              Together, we can ensure clean drinking water for everyone.
+              Together, we ensure clean drinking water for all.
             </p>
-            <p className="text-gray-600">
-              Report contaminated water bodies, track lab testing results, and stay informed about
-              the status of water quality in your area.
-            </p>
-          </div>
-        </section>
-
-        {/* Statistics */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <div className="card text-center">
-            <h3 className="text-4xl font-bold text-blue-600 mb-2">
-              {statistics.totalReports || 0}
-            </h3>
-            <p className="text-gray-600">Total Reports</p>
-          </div>
-          <div className="card text-center">
-            <h3 className="text-4xl font-bold text-red-600 mb-2">
-              {statistics.activeReports || 0}
-            </h3>
-            <p className="text-gray-600">Active Issues</p>
-          </div>
-          <div className="card text-center">
-            <h3 className="text-4xl font-bold text-green-600 mb-2">
-              {statistics.cleanAreas || 0}
-            </h3>
-            <p className="text-gray-600">Clean Areas</p>
-          </div>
-        </section>
-
-        {/* Active Reports */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-6 text-gray-800">Active Reports in Your Area</h2>
-          {activeReports.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {activeReports.slice(0, 6).map((report, idx) => (
-                <div key={idx} className="card border-l-4 border-red-500">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-bold text-lg text-gray-800">{report.areaName}</h3>
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      report.severity === 'high' ? 'bg-red-200 text-red-800' :
-                      report.severity === 'medium' ? 'bg-yellow-200 text-yellow-800' :
-                      'bg-orange-200 text-orange-800'
-                    }`}>
-                      {report.severity?.toUpperCase()}
-                    </span>
-                  </div>
-                  <p className="text-gray-600 mb-2">{report.problem}</p>
-                  <p className="text-sm text-gray-500">Source: {report.sourceType}</p>
-                  <p className="text-sm text-gray-500">Upvotes: {report.upvotes || 0}</p>
-                </div>
-              ))}
+            <div className="flex gap-4">
+              <button onClick={() => navigate('/report')} className="btn btn-primary">
+                Report Issue
+                <ArrowRight size={18} />
+              </button>
+              <button onClick={() => navigate('/login')} className="btn btn-outline">
+                Dashboard Access
+              </button>
             </div>
-          ) : (
-            <div className="card text-center py-8">
-              <CheckCircle className="mx-auto text-green-600 mb-4" size={48} />
-              <p className="text-gray-600">No active reports in your area</p>
-            </div>
-          )}
+          </div>
         </section>
 
-        {/* Location Permission Info */}
+        {/* Statistics Grid */}
+        <section className="container mx-auto px-6 mb-32">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="card text-center group">
+              <Activity className="mx-auto mb-4 group-hover:scale-110 transition-transform" style={{ color: 'var(--text-tertiary)' }} size={32} strokeWidth={1.5} />
+              <h3 className="text-5xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+                {statistics.totalReports || 0}
+              </h3>
+              <p className="text-sm uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>Total Reports</p>
+            </div>
+            <div className="card text-center group">
+              <AlertTriangle className="mx-auto mb-4 text-red-500 group-hover:scale-110 transition-transform" size={32} strokeWidth={1.5} />
+              <h3 className="text-5xl font-bold text-red-500 mb-2">
+                {statistics.activeReports || 0}
+              </h3>
+              <p className="text-sm uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>Active Issues</p>
+            </div>
+            <div className="card text-center group">
+              <CheckCircle className="mx-auto mb-4 text-green-500 group-hover:scale-110 transition-transform" size={32} strokeWidth={1.5} />
+              <h3 className="text-5xl font-bold text-green-500 mb-2">
+                {statistics.cleanAreas || 0}
+              </h3>
+              <p className="text-sm uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>Clean Areas</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Location Permission Notice */}
         {locationStatus === 'denied' && (
-          <section className="mb-8">
-            <div className="card border-l-4 border-yellow-500 bg-yellow-50">
-              <div className="flex items-start gap-3">
-                <MapPin className="text-yellow-600 flex-shrink-0 mt-1" size={24} />
+          <section className="container mx-auto px-6 mb-20">
+            <div className="card border-yellow-500 bg-yellow-500 bg-opacity-5">
+              <div className="flex items-start gap-4">
+                <MapPin className="text-yellow-500 flex-shrink-0 mt-1" size={24} strokeWidth={1.5} />
                 <div className="flex-1">
-                  <h3 className="font-bold text-yellow-800">📍 Enable Location for Safety Alerts</h3>
-                  <p className="text-sm text-yellow-700 mt-2">
-                    Please allow location access to receive real-time contaminated water alerts for areas within 2km of you. This helps keep you informed about water quality issues nearby.
+                  <h3 className="font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Enable Location Access</h3>
+                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    Allow location access to receive real-time contamination alerts for areas within 2km.
                   </p>
                 </div>
               </div>
@@ -353,64 +289,102 @@ export default function LandingPage() {
 
         {/* Contaminated Areas Alert */}
         {nearbyContaminatedAreas.length > 0 && (
-          <section className="mb-12">
-            <h2 className="text-2xl font-bold mb-6 text-red-800">⚠️ Contaminated Water Alert - Within 2km</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section className="container mx-auto px-6 mb-32">
+            <h2 className="text-3xl font-bold mb-8 flex items-center gap-3" style={{ color: 'var(--text-primary)' }}>
+              <AlertTriangle className="text-red-500" size={32} strokeWidth={1.5} />
+              Nearby Contamination Alert
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {nearbyContaminatedAreas.map((area, idx) => (
-                <div key={idx} className="card border-l-4 border-red-600 bg-red-50">
-                  <div className="flex items-start gap-3 mb-3">
-                    <AlertTriangle className="text-red-600 flex-shrink-0 mt-1" size={24} />
+                <div key={idx} className="card border-red-500 bg-red-500 bg-opacity-5">
+                  <div className="flex items-start gap-4 mb-4">
+                    <AlertTriangle className="text-red-500 flex-shrink-0 mt-1" size={24} strokeWidth={1.5} />
                     <div className="flex-1">
-                      <h3 className="font-bold text-red-800 text-lg">📌 PIN: {area.pinCode}</h3>
-                      <p className="text-sm text-red-700">{area.localityName}, {area.district}</p>
-                      <p className="text-xs text-red-600 mt-1">📍 {area.distance?.toFixed(1)}km from you</p>
+                      <h3 className="font-bold text-lg mb-1" style={{ color: 'var(--text-primary)' }}>PIN: {area.pinCode}</h3>
+                      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{area.localityName}, {area.district}</p>
+                      <p className="text-xs text-red-500 mt-2">📍 {area.distance?.toFixed(1)}km from you</p>
                     </div>
                   </div>
-                  <div className="bg-white rounded p-2 mb-2">
-                    <p className="text-xs text-gray-600 mb-1"><strong>Status:</strong> Testing Lab Visit in Progress</p>
-                    <p className="text-xs text-gray-600"><strong>Reports:</strong> {area.reportCount} ({area.severity})</p>
+                  <div className="rounded-lg p-3 mb-3 space-y-1" style={{ background: 'var(--bg-tertiary)' }}>
+                    <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      <span style={{ color: 'var(--text-primary)' }} className="font-medium">Status:</span> Testing in Progress
+                    </p>
+                    <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      <span style={{ color: 'var(--text-primary)' }} className="font-medium">Reports:</span> {area.reportCount} ({area.severity})
+                    </p>
                   </div>
-                  <p className="text-sm text-red-700 font-medium">⚠️ Please avoid using water from this area</p>
+                  <p className="text-sm text-red-500 font-medium">⚠️ Avoid using water from this area</p>
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {/* Reported Issues */}
-        <section>
-          <h2 className="text-2xl font-bold mb-6 text-gray-800">Recent Reported Issues</h2>
-          {reportedIssues.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4">
-              {reportedIssues.slice(0, 5).map((issue, idx) => (
-                <div key={idx} className="card flex justify-between items-center">
-                  <div className="flex-1">
-                    <h3 className="font-bold text-gray-800">{issue.areaName}</h3>
-                    <p className="text-gray-600 text-sm">{issue.problem}</p>
-                  </div>
-                  <div className="text-right">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      issue.status === 'clean' ? 'status-clean' :
-                      issue.status === 'contaminated' ? 'status-contaminated' :
-                      'status-pending'
-                    }`}>
-                      {issue.status?.toUpperCase()}
+        {/* Active Reports */}
+        <section className="container mx-auto px-6 mb-32">
+          <h2 className="text-3xl font-bold mb-8" style={{ color: 'var(--text-primary)' }}>Active Reports</h2>
+          {activeReports.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {activeReports.slice(0, 6).map((report, idx) => (
+                <div key={idx} className="card border-l-2 border-red-500">
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-bold text-lg" style={{ color: 'var(--text-primary)' }}>{report.areaName}</h3>
+                    <span className={`status-badge ${report.severity === 'high' ? 'status-contaminated' :
+                      report.severity === 'medium' ? 'status-pending' :
+                        'status-info'
+                      }`}>
+                      {report.severity}
                     </span>
+                  </div>
+                  <p className="mb-3 text-sm" style={{ color: 'var(--text-secondary)' }}>{report.problem}</p>
+                  <div className="flex justify-between text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                    <span>Source: {report.sourceType}</span>
+                    <span>Upvotes: {report.upvotes || 0}</span>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="card text-center py-8">
-              <p className="text-gray-600">No recent issues reported</p>
+            <div className="card text-center py-12">
+              <CheckCircle className="mx-auto text-green-500 mb-4" size={48} strokeWidth={1.5} />
+              <p style={{ color: 'var(--text-secondary)' }}>No active reports in your area</p>
+            </div>
+          )}
+        </section>
+
+        {/* Recent Issues */}
+        <section className="container mx-auto px-6 mb-20">
+          <h2 className="text-3xl font-bold mb-8" style={{ color: 'var(--text-primary)' }}>Recent Reports</h2>
+          {reportedIssues.length > 0 ? (
+            <div className="space-y-4">
+              {reportedIssues.slice(0, 5).map((issue, idx) => (
+                <div key={idx} className="card flex justify-between items-center">
+                  <div className="flex-1">
+                    <h3 className="font-bold mb-1" style={{ color: 'var(--text-primary)' }}>{issue.areaName}</h3>
+                    <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{issue.problem}</p>
+                  </div>
+                  <span className={`status-badge ${issue.status === 'clean' ? 'status-clean' :
+                    issue.status === 'contaminated' ? 'status-contaminated' :
+                      'status-pending'
+                    }`}>
+                    {issue.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="card text-center py-12">
+              <p style={{ color: 'var(--text-secondary)' }}>No recent issues reported</p>
             </div>
           )}
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="bg-gray-800 text-white text-center py-6 mt-12">
-        <p>&copy; 2024 LUIT Clean Water - Hackathon Project. All rights reserved.</p>
+      <footer className="border-t py-8" style={{ borderColor: 'var(--border-secondary)' }}>
+        <div className="container mx-auto px-6 text-center">
+          <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>© 2024 LUIT Clean Water. All rights reserved.</p>
+        </div>
       </footer>
     </div>
   )

@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, Droplet, Copy, MessageSquare, CheckCircle } from 'lucide-react'
+import { AlertCircle, Droplet, Copy, MessageSquare, CheckCircle, ArrowLeft } from 'lucide-react'
+import ThemeToggle from '../components/ThemeToggle'
 import api from '../api'
 
 export default function ReportingPage() {
@@ -10,8 +11,7 @@ export default function ReportingPage() {
     sourceType: '',
     pinCode: '',
     localityName: '',
-    district: '',
-    description: ''
+    district: ''
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -132,7 +132,6 @@ export default function ReportingPage() {
         })
         setSmsFormat('')
 
-        // Redirect after 2 seconds
         setTimeout(() => {
           navigate('/')
         }, 2000)
@@ -145,52 +144,57 @@ export default function ReportingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100">
+    <div className="min-h-screen">
       {/* Header */}
-      <header className="bg-white shadow-md">
-        <nav className="max-w-4xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Droplet className="text-blue-600" size={32} />
-            <h1 className="text-2xl font-bold text-blue-600">LUIT Clean Water</h1>
+      <header className="border-b" style={{ borderColor: 'var(--border-secondary)' }}>
+        <nav className="container mx-auto px-6 py-5 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <Droplet style={{ color: 'var(--text-primary)' }} size={28} strokeWidth={1.5} />
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>LUIT</h1>
           </div>
-          <button onClick={() => navigate('/')} className="btn-secondary">
-            Back to Home
-          </button>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <button onClick={() => navigate('/')} className="btn btn-secondary">
+              <ArrowLeft size={18} />
+              Back
+            </button>
+          </div>
         </nav>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-6 py-12">
-        <div className="card">
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">Report Water Contamination</h2>
-            <p className="text-gray-600">Help us keep track of water quality issues in your area</p>
+      <main className="container mx-auto px-6 py-16 max-w-3xl">
+        <div className="card animate-fade-in">
+          <div className="mb-10">
+            <h2 className="text-3xl font-bold text-white mb-3">Report Contamination</h2>
+            <p className="text-gray-400">Help us track water quality issues in your area</p>
           </div>
 
           {error && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-6">
-              <AlertCircle className="inline mr-2" size={20} />
-              {error}
+            <div className="bg-red-500 bg-opacity-10 border border-red-500 text-red-500 px-4 py-3 rounded-lg mb-6 flex items-center gap-2">
+              <AlertCircle size={20} strokeWidth={1.5} />
+              <span className="text-sm">{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-6">
-              Report submitted successfully! Redirecting...
+            <div className="bg-green-500 bg-opacity-10 border border-green-500 text-green-500 px-4 py-3 rounded-lg mb-6 flex items-center gap-2">
+              <CheckCircle size={20} strokeWidth={1.5} />
+              <span className="text-sm">Report submitted successfully! Redirecting...</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Problem Description */}
+            {/* Problem */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Water Problem *
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                Water Problem
               </label>
               <select
                 name="problem"
                 value={formData.problem}
                 onChange={handleInputChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 required
               >
                 <option value="">-- Select Problem --</option>
@@ -200,16 +204,16 @@ export default function ReportingPage() {
               </select>
             </div>
 
-            {/* Type of Source */}
+            {/* Source Type */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Type of Source *
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                Type of Source
               </label>
               <select
                 name="sourceType"
                 value={formData.sourceType}
                 onChange={handleInputChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 required
               >
                 <option value="">-- Select Source --</option>
@@ -221,8 +225,8 @@ export default function ReportingPage() {
 
             {/* Pin Code */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Pin Code *
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                Pin Code
               </label>
               <input
                 type="text"
@@ -230,15 +234,15 @@ export default function ReportingPage() {
                 value={formData.pinCode}
                 onChange={handleInputChange}
                 placeholder="Enter pin code"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 required
               />
             </div>
 
-            {/* Locality Name */}
+            {/* Locality */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Locality Name *
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                Locality Name
               </label>
               <input
                 type="text"
@@ -246,21 +250,21 @@ export default function ReportingPage() {
                 value={formData.localityName}
                 onChange={handleInputChange}
                 placeholder="Enter locality name"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 required
               />
             </div>
 
             {/* District */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                District *
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
+                District
               </label>
               <select
                 name="district"
                 value={formData.district}
                 onChange={handleInputChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 required
               >
                 <option value="">-- Select District --</option>
@@ -271,82 +275,63 @@ export default function ReportingPage() {
             </div>
 
             {/* SMS Format Section */}
-            <div className="bg-blue-50 p-4 rounded-lg border-2 border-blue-200">
-              <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
-                <MessageSquare className="text-blue-600" />
-                📱 Offline SMS Format
+            <div className="bg-gray-900 bg-opacity-50 p-6 rounded-lg border border-gray-800">
+              <h3 className="text-lg font-semibold mb-2 flex items-center gap-2 text-white">
+                <MessageSquare className="text-gray-400" strokeWidth={1.5} />
+                Offline SMS Format
               </h3>
-              <p className="text-sm text-gray-600 mb-4">
-                Generate SMS format to save for later. Submit when you have internet connection.
+              <p className="text-sm text-gray-400 mb-4">
+                Generate SMS format to save for later submission when you have internet.
               </p>
               <button
                 type="button"
                 onClick={generateSMSFormat}
-                className="btn-secondary mb-4"
+                className="btn btn-secondary mb-4"
               >
-                📋 Generate SMS Format
+                Generate SMS
               </button>
-              
+
               {smsFormat && (
                 <div className="space-y-4">
-                  {/* Compact Format */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-semibold text-gray-700">Compact Format (Easy to copy)</p>
+                      <p className="text-sm font-semibold text-gray-300">Compact Format</p>
                       <button
                         type="button"
                         onClick={() => copySMS(smsCompact)}
-                        className="text-blue-600 hover:text-blue-700 text-sm flex items-center gap-1 font-medium"
+                        className="text-white hover:text-gray-300 text-sm flex items-center gap-1 font-medium"
                       >
-                        {copied ? <CheckCircle size={16} /> : <Copy size={16} />}
+                        {copied ? <CheckCircle size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
                         {copied ? 'Copied!' : 'Copy'}
                       </button>
                     </div>
-                    <div className="bg-white p-3 border-2 border-blue-300 rounded text-sm font-mono break-words shadow-sm">
+                    <div className="bg-black p-3 border border-gray-700 rounded text-sm font-mono break-words text-gray-300">
                       {smsCompact}
                     </div>
                   </div>
 
-                  {/* Full Format */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-semibold text-gray-700">Full Format (Detailed)</p>
-                      <button
-                        type="button"
-                        onClick={() => copySMS(smsFormat)}
-                        className="text-blue-600 hover:text-blue-700 text-sm flex items-center gap-1 font-medium"
-                      >
-                        {copied ? <CheckCircle size={16} /> : <Copy size={16} />}
-                        {copied ? 'Copied!' : 'Copy'}
-                      </button>
-                    </div>
-                    <div className="bg-white p-3 border border-gray-300 rounded text-xs font-mono break-words whitespace-pre-wrap shadow-sm max-h-40 overflow-y-auto">
-                      {smsFormat}
-                    </div>
-                  </div>
-
-                  <div className="bg-yellow-50 border border-yellow-300 rounded p-3">
-                    <p className="text-xs text-yellow-800">
-                      💡 <strong>Tip:</strong> Copy this text and save it. When you have internet, paste it in the "Submit SMS Report" section below to submit.
+                  <div className="bg-yellow-500 bg-opacity-10 border border-yellow-500 rounded p-3">
+                    <p className="text-xs text-yellow-500">
+                      💡 <strong>Tip:</strong> Copy this text and save it. Paste it in the SMS submission section below when you have internet.
                     </p>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Submit Button */}
+            {/* Submit Buttons */}
             <div className="flex gap-4 pt-6">
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-success flex-1 disabled:opacity-50"
+                className="btn btn-primary flex-1 disabled:opacity-50"
               >
-                {loading ? 'Submitting...' : '✓ Submit Report Online'}
+                {loading ? 'Submitting...' : 'Submit Report'}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="btn-secondary flex-1"
+                className="btn btn-secondary flex-1"
               >
                 Cancel
               </button>
@@ -355,43 +340,43 @@ export default function ReportingPage() {
         </div>
 
         {/* SMS Submission Section */}
-        <div className="card mt-8 bg-gradient-to-br from-green-50 to-blue-50">
-          <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
-            <MessageSquare className="text-green-600" size={28} />
+        <div className="card mt-8 border-green-500 bg-green-500 bg-opacity-5">
+          <h2 className="text-2xl font-bold mb-2 flex items-center gap-2 text-white">
+            <MessageSquare className="text-green-500" size={28} strokeWidth={1.5} />
             Submit SMS Report
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-gray-400 mb-6">
             Have an SMS format saved? Paste it here to submit your offline report.
           </p>
 
           <form onSubmit={handleSMSSubmit}>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">
                 Paste SMS Content
               </label>
               <textarea
                 value={smsInput}
                 onChange={(e) => setSmsInput(e.target.value)}
-                placeholder="Paste your SMS format here... Example: WQ|781014|Health symptoms|Tube well|Bad taste"
-                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 font-mono text-sm"
+                placeholder="Paste your SMS format here..."
+                className="input font-mono text-sm"
                 rows="4"
                 required
               />
             </div>
 
             {smsError && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-red-600 text-sm flex items-center gap-2">
-                  <AlertCircle size={16} />
+              <div className="mb-4 p-3 bg-red-500 bg-opacity-10 border border-red-500 rounded-lg">
+                <p className="text-red-500 text-sm flex items-center gap-2">
+                  <AlertCircle size={16} strokeWidth={1.5} />
                   {smsError}
                 </p>
               </div>
             )}
 
             {smsSuccess && (
-              <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-green-600 text-sm flex items-center gap-2">
-                  <CheckCircle size={16} />
+              <div className="mb-4 p-3 bg-green-500 bg-opacity-10 border border-green-500 rounded-lg">
+                <p className="text-green-500 text-sm flex items-center gap-2">
+                  <CheckCircle size={16} strokeWidth={1.5} />
                   SMS report submitted successfully!
                 </p>
               </div>
@@ -401,28 +386,25 @@ export default function ReportingPage() {
               <button
                 type="submit"
                 disabled={smsSubmitting}
-                className="btn-success flex-1 disabled:opacity-50"
+                className="btn btn-success flex-1 disabled:opacity-50"
               >
-                {smsSubmitting ? 'Processing...' : '📤 Submit SMS Report'}
+                {smsSubmitting ? 'Processing...' : 'Submit SMS Report'}
               </button>
               <button
                 type="button"
                 onClick={() => setSmsInput('')}
-                className="btn-secondary"
+                className="btn btn-secondary"
               >
                 Clear
               </button>
             </div>
 
-            <div className="mt-4 bg-blue-50 border border-blue-200 rounded p-3">
-              <p className="text-xs text-blue-800">
-                <strong>Supported Formats:</strong>
+            <div className="mt-4 bg-gray-900 bg-opacity-50 border border-gray-800 rounded p-3">
+              <p className="text-xs text-gray-400">
+                <strong className="text-white">Supported Formats:</strong>
               </p>
-              <p className="text-xs text-blue-700 mt-1 font-mono">
-                • Compact: WQ|PINCODE|ISSUE|SOURCE|DESCRIPTION
-              </p>
-              <p className="text-xs text-blue-700 font-mono">
-                • Structured: PIN CODE: 781014, ISSUE: Health symptoms, SOURCE: Tube well
+              <p className="text-xs text-gray-500 mt-1 font-mono">
+                • WQ|PINCODE|ISSUE|SOURCE|DESCRIPTION
               </p>
             </div>
           </form>
